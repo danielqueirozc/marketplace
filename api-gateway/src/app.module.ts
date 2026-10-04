@@ -1,11 +1,14 @@
-import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
+import { Module, } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ProxyModule } from './proxy/proxy.module';
-import { ConfigModule } from '@nestjs/config'
+import { ConfigModule, ConfigService } from '@nestjs/config'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { MiddlewareModule } from './middleware/middleware.module';
 import { AuthModule } from './auth/auth.module';
+import type { Env } from './env';
+import { APP_GUARD } from '@nestjs/core';
+import { CustomThrottlerGuard } from './guards/throttler/throttler.guard';
 
 
 @Module({
@@ -13,28 +16,41 @@ import { AuthModule } from './auth/auth.module';
     ConfigModule.forRoot({
       isGlobal: true
     }),
-    ThrottlerModule.forRoot([
-      {
-        name: 'short',
-        ttl: 1000, // 1 second
-        limit: 10, // 10 requests per second
-      },
-       {
-        name: 'medium',
-        ttl: 60000, // 1 mintes
-        limit: 100, // 100 requests per minute
-      },
-       {
-        name: 'long',
-        ttl: 90000, // 1 second
-        limit: 1000, // 1000 requests per 15 minutes
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+       useFactory: async (configService: ConfigService<Env, true>) => [
+        {
+          name: 'short',
+          ttl: 1000, // 1 second
+          limit: configService.get<number>('RATE_LIMIT_SHORT', 10)
+        },
+        {
+          name: 'medium',
+          ttl: 60000, // 1 minute
+          limit: configService.get<number>('RATE_LIMIT_MEDIUM', 100)
+
+        },
+        {
+          name: 'long',
+          ttl: 90000, // 1.5 minutes
+          
+          limit: configService.get<number>('RATE_LIMIT_LONG', 1000)
+
+        },
+      ],
+      inject: [ConfigService]
+    }),
     ProxyModule,
     MiddlewareModule,
     AuthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: CustomThrottlerGuard,
+    }
+  ],
 })
 export class AppModule {}
