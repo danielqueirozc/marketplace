@@ -8,6 +8,9 @@ export const envSchema = z.object({
   PRODUCTS_SERVICE_URL:  z.string().url(),
   CHECKOUT_SERVICE_URL: z.string().url(),
   PAYMENTS_SERVICE_URL: z.string().url(),
+  RATE_LIMIT_SHORT: z.number(),
+  RATE_LIMIT_MEDIUM: z.number(),
+  RATE_LIMIT_LONG: z.number(),
   CORS_ORIGIN: z.string()
 })
 
