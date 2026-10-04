@@ -59,13 +59,62 @@ async function bootstrap() {
   )
   const config = new DocumentBuilder()
     .setTitle('Marketplace API Gateway')
-    .setDescription('API Gateway for Marketplace Microservices')
+    .setDescription(
+      `
+API Gateway para o sistema de Marketplace com microserviços.
+
+Serviços Disponíveis:
+- Users Service**: Autenticação e gestão de usuários
+- Products Service**: Catálogo e gestão de produtos
+- Checkout Service**: Carrinho e processamento de pedidos
+- Payments Service**: Processamento de pagamentos
+
+Autenticação:
+- Use JWT Bearer token para rotas protegidas
+- Use Session token para validação de sessão
+`,
+    )
     .setVersion('1.0')
-    .addBearerAuth()
+    .setContact(
+      'Marketplace Team',
+      'https://marketplace.com',
+      'dev@marketplace.com',
+    )
+    .setLicense('MIT', 'https://opensource.org/licenses/MIT')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        name: 'JWT',
+        description: 'Enter JWT token',
+        in: 'header',
+      },
+      'JWT-auth',
+    )
+    .addApiKey(
+      {
+        type: 'apiKey',
+        name: 'x-session-token',
+        in: 'header',
+        description: 'Session token for user validation',
+      },
+      'session-auth',
+    )
     .build()
   
   const document = SwaggerModule.createDocument(app, config)
-  SwaggerModule.setup('api', app, document)
+  SwaggerModule.setup('api', app, document, {
+    swaggerOptions: {
+
+    },
+    customSiteTitle: 'Marketplace API Gateway Documentation',
+    customfavIcon: '/favicon.ico',
+    customCss: `
+      .swagger-ui .topbar { display: none; }
+      .swagger-ui .info .title { color: #3b82f6; }
+    `
+  })
   
   const httpAdapter = app.getHttpAdapter()
   const swaggerAssetsPath = getSwaggerUiAbsoluteFSPath()
