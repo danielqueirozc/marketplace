@@ -1,9 +1,22 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { UserSession } from '../../@types';
 import { firstValueFrom } from 'rxjs';
 import { serviceConfig } from '../../config/gateway-config';
+import type { RegisterDto } from '../dtos/register.dto';
+import type { AuthResponse } from '../../@types';
+
+interface UserSession {
+  valid: boolean
+  user: {
+    id: string
+    email: string
+    firstName: string
+    lastName: string
+    role: string
+    status: string
+  } | null
+}
 
 @Injectable()
 export class AuthService {
@@ -12,7 +25,7 @@ export class AuthService {
     private httpService: HttpService,
   ) {}
 
-  validateJwtToken(token: string): Promise<any> {
+  validateJwtToken(token: string): Promise<AuthResponse> {
     try {
       return this.jwtService.verify(token)
     } catch (error) {
@@ -25,41 +38,39 @@ export class AuthService {
       this.httpService.get<UserSession>(
         `${serviceConfig.users.url}/sessions/validate/${sessionToken}`,
         { timeout: serviceConfig.users.timeout },
-      )
-    )
+      ),
+    );
 
     return data
   }
 
-  async login (login: { email: string, password: string }) {
+  async login(login: { email: string; password: string }): Promise<AuthResponse> {
     try {
       const { data } = await firstValueFrom(
-        this.httpService.post(
-          `${serviceConfig.users.url}/login`,
-          login,
-          { timeout: serviceConfig.users.timeout }
-        )
-      )
+        this.httpService.post(`${serviceConfig.users.url}/login`, login, {
+          timeout: serviceConfig.users.timeout,
+        }),
+      );
 
-      return data
+      return data;
     } catch (error) {
-      throw new UnauthorizedException('Invalid login credentials')
+      throw new UnauthorizedException('Invalid login credentials');
     }
   }
 
-  async register(register: any) {
+  async register(register: RegisterDto): Promise<AuthResponse> {
     try {
       const { data } = await firstValueFrom(
         this.httpService.post(
           `${serviceConfig.users.url}/auth/register`,
           register,
-          { timeout: serviceConfig.users.timeout }
-        )
-      )
+          { timeout: serviceConfig.users.timeout },
+        ),
+      );
 
-      return data
+      return data;
     } catch (error) {
-      throw new UnauthorizedException('Registration failed')
+      throw new UnauthorizedException('Registration failed');
     }
   }
 }
