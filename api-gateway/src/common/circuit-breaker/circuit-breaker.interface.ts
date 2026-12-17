@@ -13,7 +13,7 @@ export interface CircuitBreakerOptions {
   // tempo de uma chamada individual de service deve esperar antes de ser considerado uma falha
   timeout: number
   // a duracao que disjuntor(circuit-breaker) deve permanecer antes de tentar mudar
-  // para o half-open de depois para o closed
+  // para o half-open depois para o closed
   resetTimeout: number
 }
 
