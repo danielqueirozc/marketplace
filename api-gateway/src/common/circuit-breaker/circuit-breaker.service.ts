@@ -26,19 +26,24 @@ export class CircuitBreakerService {
     return this.circuits.get(key)!
   }
 
-  private onSuccess(circuit: CircuitBreakerState, key: string): void {
+  private onSuccess(key: string, circuit: CircuitBreakerState): void {
     circuit.failureCount = 0
     circuit.state = 'CLOSED'
     
     this.logger.debug(`Circuit breaker SUCCESS for ${key}, state: CLOSED`)
   }
 
-  private onFailure(circuit: CircuitBreakerState, key: string, options: CircuitBreakerOptions): void {
+  private onFailure(key: string, circuit: CircuitBreakerState, options: CircuitBreakerOptions): void {
     circuit.failureCount++
     circuit.lastFailureTime = Date.now()
 
+    // failureThreshould = numero maximo de falhas até mudar para o state 'OPEN'
     if (circuit.failureCount >= options.failureThreshould) {
       circuit.state = 'OPEN'
+
+      // resetTimeout = trasicao de open para half-open e closed
+      // nextAttemptTime: // tempo de quando pode ser a proxima tentativa de half-open pode ocorrer
+      //  circuit.nextAttemptTime = Date.now() + options.resetTimeout: agora + 30s
       circuit.nextAttemptTime = Date.now() + options.resetTimeout
 
       this.logger.warn(`Circuit breaker OPENED for ${key} after ${circuit.failureCount} failures`)
@@ -72,12 +77,13 @@ export class CircuitBreakerService {
 
     try {
       const result = await operation()
-      this.onSuccess(circuit, key)
+      this.onSuccess(key, circuit)
       return result
 
     } catch (error) {
-      this.onFailure(circuit, key, options)
+      this.onFailure(key, circuit, options)
       this.logger.error(`Circuit breaker failure for ${key}:`, error)
+      
       if (fallback) {
         this.logger.log(`Using fallback for ${key}`)
         return await fallback()
